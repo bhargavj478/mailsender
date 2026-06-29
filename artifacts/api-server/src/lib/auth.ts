@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "mailflow-secret-key";
-const JWT_EXPIRES_IN = "15m";
+const JWT_EXPIRES_IN = "8h";
 const REFRESH_EXPIRES_IN = "7d";
 const REFRESH_EXPIRES_MS = 7 * 24 * 60 * 60 * 1000;
 

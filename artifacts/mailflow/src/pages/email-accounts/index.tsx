@@ -90,7 +90,7 @@ export default function EmailAccounts() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {accounts.map((acc) => {
-            const sentPct = acc.dailyLimit ? Math.round(((acc.sentToday ?? 0) / acc.dailyLimit) * 100) : 0;
+            const sentPct = acc.dailyLimit > 0 ? Math.min(100, Math.round(((acc.sentToday ?? 0) / acc.dailyLimit) * 100)) : 0;
             return (
               <Card key={acc.id}>
                 <CardHeader className="pb-3">

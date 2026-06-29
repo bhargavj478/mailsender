@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { User } from "@workspace/api-client-react";
 import { setAuthTokenGetter } from "@workspace/api-client-react";
-import { getMe } from "@workspace/api-client-react";
+import { getMe, refreshToken as apiRefresh } from "@workspace/api-client-react";
 
 interface AuthContextType {
   user: User | null;
@@ -17,10 +17,56 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [, setLocation] = useLocation();
+  const refreshingRef = useRef<Promise<string | null> | null>(null);
+
+  const doLogout = () => {
+    localStorage.removeItem("mf_access_token");
+    localStorage.removeItem("mf_refresh_token");
+    setUser(null);
+    setLocation("/login");
+  };
+
+  const tryRefresh = async (): Promise<string | null> => {
+    if (refreshingRef.current) return refreshingRef.current;
+
+    const rt = localStorage.getItem("mf_refresh_token");
+    if (!rt) return null;
+
+    refreshingRef.current = (async () => {
+      try {
+        const result = await apiRefresh({ data: { refreshToken: rt } }) as any;
+        const { accessToken, refreshToken: newRt } = result;
+        localStorage.setItem("mf_access_token", accessToken);
+        localStorage.setItem("mf_refresh_token", newRt);
+        return accessToken as string;
+      } catch {
+        doLogout();
+        return null;
+      } finally {
+        refreshingRef.current = null;
+      }
+    })();
+
+    return refreshingRef.current;
+  };
 
   useEffect(() => {
-    // Configure API client to use the token from localStorage
-    setAuthTokenGetter(() => localStorage.getItem("mf_access_token"));
+    setAuthTokenGetter(async () => {
+      const token = localStorage.getItem("mf_access_token");
+      if (!token) return null;
+
+      try {
+        const payload = JSON.parse(atob(token.split(".")[1]));
+        const expiresInMs = payload.exp * 1000 - Date.now();
+        if (expiresInMs < 60_000) {
+          return await tryRefresh();
+        }
+      } catch {
+        return token;
+      }
+
+      return token;
+    });
 
     const initAuth = async () => {
       const token = localStorage.getItem("mf_access_token");
@@ -32,10 +78,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const userData = await getMe();
         setUser(userData);
-      } catch (error) {
-        console.error("Failed to fetch user:", error);
-        localStorage.removeItem("mf_access_token");
-        localStorage.removeItem("mf_refresh_token");
+      } catch (error: any) {
+        if (error?.status === 401) {
+          const newToken = await tryRefresh();
+          if (newToken) {
+            try {
+              const userData = await getMe();
+              setUser(userData);
+            } catch {
+              doLogout();
+            }
+          }
+        } else {
+          doLogout();
+        }
       } finally {
         setIsLoading(false);
       }
@@ -48,14 +104,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("mf_access_token", accessToken);
     localStorage.setItem("mf_refresh_token", refreshToken);
     setUser(userData);
-    setLocation("/");
+    setLocation("/dashboard");
   };
 
   const logout = () => {
-    localStorage.removeItem("mf_access_token");
-    localStorage.removeItem("mf_refresh_token");
-    setUser(null);
-    setLocation("/login");
+    doLogout();
   };
 
   return (
