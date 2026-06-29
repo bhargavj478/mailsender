@@ -3,20 +3,40 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MailFlow API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: dashboard
+    description: Dashboard and analytics
+  - name: emailAccounts
+    description: Email account management
+  - name: contacts
+    description: Contact management
+  - name: lists
+    description: Contact list management
+  - name: templates
+    description: Email template management
+  - name: campaigns
+    description: Campaign management
+  - name: logs
+    description: Sending logs
+  - name: reports
+    description: Campaign reports
+  - name: settings
+    description: User settings
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +44,975 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── AUTH ──────────────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: [auth]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenInput"
+      responses:
+        "200":
+          description: New tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "204":
+          description: Logged out
+
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags: [auth]
+      summary: Request password reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordInput"
+      responses:
+        "200":
+          description: Reset email sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/reset-password:
+    post:
+      operationId: resetPassword
+      tags: [auth]
+      summary: Reset password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordInput"
+      responses:
+        "200":
+          description: Password reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # ── DASHBOARD ─────────────────────────────────────────────────────────────
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/daily-graph:
+    get:
+      operationId: getDailyGraph
+      tags: [dashboard]
+      summary: Get daily sending graph data (last 30 days)
+      responses:
+        "200":
+          description: Daily graph data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GraphPoint"
+
+  /dashboard/weekly-graph:
+    get:
+      operationId: getWeeklyGraph
+      tags: [dashboard]
+      summary: Get weekly sending graph data (last 12 weeks)
+      responses:
+        "200":
+          description: Weekly graph data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GraphPoint"
+
+  /dashboard/recent-campaigns:
+    get:
+      operationId: getRecentCampaigns
+      tags: [dashboard]
+      summary: Get recent campaigns for dashboard
+      responses:
+        "200":
+          description: Recent campaigns
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CampaignSummary"
+
+  /dashboard/sending-health:
+    get:
+      operationId: getSendingHealth
+      tags: [dashboard]
+      summary: Get sending health overview
+      responses:
+        "200":
+          description: Sending health
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendingHealth"
+
+  # ── EMAIL ACCOUNTS ────────────────────────────────────────────────────────
+  /email-accounts:
+    get:
+      operationId: listEmailAccounts
+      tags: [emailAccounts]
+      summary: List email accounts
+      responses:
+        "200":
+          description: Email accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmailAccount"
+    post:
+      operationId: createEmailAccount
+      tags: [emailAccounts]
+      summary: Create email account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailAccountInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailAccount"
+
+  /email-accounts/{id}:
+    get:
+      operationId: getEmailAccount
+      tags: [emailAccounts]
+      summary: Get email account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Email account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailAccount"
+    patch:
+      operationId: updateEmailAccount
+      tags: [emailAccounts]
+      summary: Update email account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailAccountUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailAccount"
+    delete:
+      operationId: deleteEmailAccount
+      tags: [emailAccounts]
+      summary: Delete email account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /email-accounts/{id}/test:
+    post:
+      operationId: testEmailAccount
+      tags: [emailAccounts]
+      summary: Test SMTP connection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Test result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionTestResult"
+
+  /email-accounts/{id}/toggle:
+    post:
+      operationId: toggleEmailAccount
+      tags: [emailAccounts]
+      summary: Enable or disable an email account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailAccount"
+
+  # ── CONTACT LISTS ─────────────────────────────────────────────────────────
+  /lists:
+    get:
+      operationId: listContactLists
+      tags: [lists]
+      summary: List contact lists
+      responses:
+        "200":
+          description: Contact lists
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContactList"
+    post:
+      operationId: createContactList
+      tags: [lists]
+      summary: Create a contact list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactListInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactList"
+
+  /lists/{id}:
+    get:
+      operationId: getContactList
+      tags: [lists]
+      summary: Get a contact list
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Contact list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactList"
+    patch:
+      operationId: updateContactList
+      tags: [lists]
+      summary: Update a contact list
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactListUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactList"
+    delete:
+      operationId: deleteContactList
+      tags: [lists]
+      summary: Delete a contact list
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── CONTACTS ──────────────────────────────────────────────────────────────
+  /contacts:
+    get:
+      operationId: listContacts
+      tags: [contacts]
+      summary: List contacts with optional search/filter
+      parameters:
+        - name: listId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: tag
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Paginated contacts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactsPage"
+    post:
+      operationId: createContact
+      tags: [contacts]
+      summary: Create a contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+
+  /contacts/{id}:
+    get:
+      operationId: getContact
+      tags: [contacts]
+      summary: Get a contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+    patch:
+      operationId: updateContact
+      tags: [contacts]
+      summary: Update a contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+    delete:
+      operationId: deleteContact
+      tags: [contacts]
+      summary: Delete a contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /contacts/import:
+    post:
+      operationId: importContacts
+      tags: [contacts]
+      summary: Import contacts from CSV data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactImportInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  # ── TEMPLATES ─────────────────────────────────────────────────────────────
+  /templates:
+    get:
+      operationId: listTemplates
+      tags: [templates]
+      summary: List templates
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Template"
+    post:
+      operationId: createTemplate
+      tags: [templates]
+      summary: Create a template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+
+  /templates/{id}:
+    get:
+      operationId: getTemplate
+      tags: [templates]
+      summary: Get a template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+    patch:
+      operationId: updateTemplate
+      tags: [templates]
+      summary: Update a template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+    delete:
+      operationId: deleteTemplate
+      tags: [templates]
+      summary: Delete a template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /templates/{id}/duplicate:
+    post:
+      operationId: duplicateTemplate
+      tags: [templates]
+      summary: Duplicate a template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Duplicated template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+
+  /templates/{id}/preview:
+    post:
+      operationId: previewTemplate
+      tags: [templates]
+      summary: Preview a template with sample data
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplatePreviewInput"
+      responses:
+        "200":
+          description: Rendered preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplatePreviewResult"
+
+  # ── CAMPAIGNS ─────────────────────────────────────────────────────────────
+  /campaigns:
+    get:
+      operationId: listCampaigns
+      tags: [campaigns]
+      summary: List campaigns
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaigns page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignsPage"
+    post:
+      operationId: createCampaign
+      tags: [campaigns]
+      summary: Create a campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+
+  /campaigns/{id}:
+    get:
+      operationId: getCampaign
+      tags: [campaigns]
+      summary: Get a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+    patch:
+      operationId: updateCampaign
+      tags: [campaigns]
+      summary: Update a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+    delete:
+      operationId: deleteCampaign
+      tags: [campaigns]
+      summary: Delete a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /campaigns/{id}/send:
+    post:
+      operationId: sendCampaign
+      tags: [campaigns]
+      summary: Send or schedule a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+
+  /campaigns/{id}/pause:
+    post:
+      operationId: pauseCampaign
+      tags: [campaigns]
+      summary: Pause a running campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign paused
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+
+  /campaigns/{id}/resume:
+    post:
+      operationId: resumeCampaign
+      tags: [campaigns]
+      summary: Resume a paused campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign resumed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+
+  /campaigns/{id}/cancel:
+    post:
+      operationId: cancelCampaign
+      tags: [campaigns]
+      summary: Cancel a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+
+  /campaigns/{id}/clone:
+    post:
+      operationId: cloneCampaign
+      tags: [campaigns]
+      summary: Clone a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Cloned campaign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+
+  /campaigns/{id}/progress:
+    get:
+      operationId: getCampaignProgress
+      tags: [campaigns]
+      summary: Get live campaign progress
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignProgress"
+
+  /campaigns/{id}/report:
+    get:
+      operationId: getCampaignReport
+      tags: [reports]
+      summary: Get detailed campaign report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignReport"
+
+  # ── LOGS ──────────────────────────────────────────────────────────────────
+  /logs:
+    get:
+      operationId: listLogs
+      tags: [logs]
+      summary: List sending logs
+      parameters:
+        - name: campaignId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Logs page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogsPage"
+
+  # ── SETTINGS ──────────────────────────────────────────────────────────────
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get user settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+    patch:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update user settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +1023,850 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    # ── AUTH SCHEMAS ──────────────────────────────────────────────────────────
+    RegisterInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    RefreshTokenInput:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+
+    ForgotPasswordInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    ResetPasswordInput:
+      type: object
+      required: [token, password]
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          minLength: 8
+
+    AuthResponse:
+      type: object
+      required: [accessToken, refreshToken, user]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, name, email, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    # ── DASHBOARD SCHEMAS ─────────────────────────────────────────────────────
+    DashboardStats:
+      type: object
+      required:
+        - totalCampaigns
+        - emailsScheduled
+        - emailsSent
+        - emailsDelivered
+        - bounces
+        - replies
+        - openRate
+        - clickRate
+        - connectedAccounts
+      properties:
+        totalCampaigns:
+          type: integer
+        emailsScheduled:
+          type: integer
+        emailsSent:
+          type: integer
+        emailsDelivered:
+          type: integer
+        bounces:
+          type: integer
+        replies:
+          type: integer
+        openRate:
+          type: number
+        clickRate:
+          type: number
+        connectedAccounts:
+          type: integer
+
+    GraphPoint:
+      type: object
+      required: [label, sent, delivered, failed]
+      properties:
+        label:
+          type: string
+        sent:
+          type: integer
+        delivered:
+          type: integer
+        failed:
+          type: integer
+
+    CampaignSummary:
+      type: object
+      required: [id, name, status, sent, total, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        status:
+          type: string
+        sent:
+          type: integer
+        total:
+          type: integer
+        openRate:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    SendingHealth:
+      type: object
+      required: [accounts]
+      properties:
+        overall:
+          type: string
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountHealth"
+
+    AccountHealth:
+      type: object
+      required: [id, email, status, sentToday, dailyLimit]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        status:
+          type: string
+        sentToday:
+          type: integer
+        dailyLimit:
+          type: integer
+        bounceRate:
+          type: ["number", "null"]
+
+    # ── EMAIL ACCOUNT SCHEMAS ─────────────────────────────────────────────────
+    EmailAccount:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - smtpHost
+        - smtpPort
+        - username
+        - dailyLimit
+        - hourlyLimit
+        - isEnabled
+        - isDefault
+        - warmupStatus
+        - createdAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        smtpHost:
+          type: string
+        smtpPort:
+          type: integer
+        username:
+          type: string
+        provider:
+          type: ["string", "null"]
+        dailyLimit:
+          type: integer
+        hourlyLimit:
+          type: integer
+        isEnabled:
+          type: boolean
+        isDefault:
+          type: boolean
+        warmupStatus:
+          type: string
+        sentToday:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    EmailAccountInput:
+      type: object
+      required: [name, email, smtpHost, smtpPort, username, password, dailyLimit, hourlyLimit]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        smtpHost:
+          type: string
+        smtpPort:
+          type: integer
+        username:
+          type: string
+        password:
+          type: string
+        provider:
+          type: string
+        dailyLimit:
+          type: integer
+        hourlyLimit:
+          type: integer
+        isDefault:
+          type: boolean
+
+    EmailAccountUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        smtpHost:
+          type: string
+        smtpPort:
+          type: integer
+        username:
+          type: string
+        password:
+          type: string
+        provider:
+          type: string
+        dailyLimit:
+          type: integer
+        hourlyLimit:
+          type: integer
+        isDefault:
+          type: boolean
+
+    ConnectionTestResult:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        latencyMs:
+          type: ["integer", "null"]
+
+    # ── CONTACT LIST SCHEMAS ──────────────────────────────────────────────────
+    ContactList:
+      type: object
+      required: [id, name, contactCount, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        contactCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    ContactListInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+
+    ContactListUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+
+    # ── CONTACT SCHEMAS ───────────────────────────────────────────────────────
+    Contact:
+      type: object
+      required: [id, email, createdAt]
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        email:
+          type: string
+        company:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        customFields:
+          type: object
+        listIds:
+          type: array
+          items:
+            type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    ContactInput:
+      type: object
+      required: [email]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        company:
+          type: string
+        website:
+          type: string
+        phone:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        customFields:
+          type: object
+        listIds:
+          type: array
+          items:
+            type: integer
+
+    ContactUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        company:
+          type: string
+        website:
+          type: string
+        phone:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        customFields:
+          type: object
+        listIds:
+          type: array
+          items:
+            type: integer
+
+    ContactsPage:
+      type: object
+      required: [contacts, total, page, limit]
+      properties:
+        contacts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Contact"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    ContactImportInput:
+      type: object
+      required: [csvData, listId]
+      properties:
+        csvData:
+          type: string
+        listId:
+          type: integer
+        skipDuplicates:
+          type: boolean
+
+    ImportResult:
+      type: object
+      required: [imported, skipped, failed, errors]
+      properties:
+        imported:
+          type: integer
+        skipped:
+          type: integer
+        failed:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+
+    # ── TEMPLATE SCHEMAS ──────────────────────────────────────────────────────
+    Template:
+      type: object
+      required: [id, name, subject, bodyType, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        subject:
+          type: string
+        bodyType:
+          type: string
+        body:
+          type: string
+        plainText:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TemplateInput:
+      type: object
+      required: [name, subject, bodyType, body]
+      properties:
+        name:
+          type: string
+        subject:
+          type: string
+        bodyType:
+          type: string
+        body:
+          type: string
+        plainText:
+          type: string
+
+    TemplateUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        subject:
+          type: string
+        bodyType:
+          type: string
+        body:
+          type: string
+        plainText:
+          type: string
+
+    TemplatePreviewInput:
+      type: object
+      properties:
+        sampleData:
+          type: object
+
+    TemplatePreviewResult:
+      type: object
+      required: [subject, body]
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+
+    # ── CAMPAIGN SCHEMAS ──────────────────────────────────────────────────────
+    Campaign:
+      type: object
+      required:
+        - id
+        - name
+        - status
+        - emailAccountId
+        - listId
+        - templateId
+        - subject
+        - delaySeconds
+        - maxPerHour
+        - maxPerDay
+        - createdAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        status:
+          type: string
+        emailAccountId:
+          type: integer
+        listId:
+          type: integer
+        templateId:
+          type: integer
+        subject:
+          type: string
+        scheduledAt:
+          type: ["string", "null"]
+          format: date-time
+        timezone:
+          type: ["string", "null"]
+        delaySeconds:
+          type: integer
+        randomDelayMin:
+          type: ["integer", "null"]
+        randomDelayMax:
+          type: ["integer", "null"]
+        maxPerHour:
+          type: integer
+        maxPerDay:
+          type: integer
+        trackOpens:
+          type: boolean
+        trackClicks:
+          type: boolean
+        totalContacts:
+          type: ["integer", "null"]
+        sentCount:
+          type: ["integer", "null"]
+        deliveredCount:
+          type: ["integer", "null"]
+        failedCount:
+          type: ["integer", "null"]
+        openCount:
+          type: ["integer", "null"]
+        clickCount:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+
+    CampaignInput:
+      type: object
+      required: [name, emailAccountId, listId, templateId, subject, delaySeconds, maxPerHour, maxPerDay]
+      properties:
+        name:
+          type: string
+        emailAccountId:
+          type: integer
+        listId:
+          type: integer
+        templateId:
+          type: integer
+        subject:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        delaySeconds:
+          type: integer
+        randomDelayMin:
+          type: integer
+        randomDelayMax:
+          type: integer
+        maxPerHour:
+          type: integer
+        maxPerDay:
+          type: integer
+        trackOpens:
+          type: boolean
+        trackClicks:
+          type: boolean
+
+    CampaignUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        emailAccountId:
+          type: integer
+        listId:
+          type: integer
+        templateId:
+          type: integer
+        subject:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        delaySeconds:
+          type: integer
+        randomDelayMin:
+          type: integer
+        randomDelayMax:
+          type: integer
+        maxPerHour:
+          type: integer
+        maxPerDay:
+          type: integer
+        trackOpens:
+          type: boolean
+        trackClicks:
+          type: boolean
+
+    CampaignProgress:
+      type: object
+      required: [id, status, total, sent, delivered, failed, retrying, pending, progressPct]
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+        total:
+          type: integer
+        sent:
+          type: integer
+        delivered:
+          type: integer
+        failed:
+          type: integer
+        retrying:
+          type: integer
+        pending:
+          type: integer
+        progressPct:
+          type: number
+        estimatedCompletionAt:
+          type: ["string", "null"]
+          format: date-time
+
+    CampaignsPage:
+      type: object
+      required: [campaigns, total, page, limit]
+      properties:
+        campaigns:
+          type: array
+          items:
+            $ref: "#/components/schemas/Campaign"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    CampaignReport:
+      type: object
+      required:
+        - campaignId
+        - name
+        - totalEmails
+        - sent
+        - delivered
+        - failed
+        - opened
+        - clicked
+        - bounced
+        - spamComplaints
+        - openRate
+        - clickRate
+        - bounceRate
+        - timeline
+      properties:
+        campaignId:
+          type: integer
+        name:
+          type: string
+        totalEmails:
+          type: integer
+        sent:
+          type: integer
+        delivered:
+          type: integer
+        failed:
+          type: integer
+        opened:
+          type: integer
+        clicked:
+          type: integer
+        bounced:
+          type: integer
+        spamComplaints:
+          type: integer
+        openRate:
+          type: number
+        clickRate:
+          type: number
+        bounceRate:
+          type: number
+        timeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphPoint"
+
+    # ── LOG SCHEMAS ───────────────────────────────────────────────────────────
+    SendingLog:
+      type: object
+      required: [id, campaignId, recipientEmail, senderEmail, status, createdAt]
+      properties:
+        id:
+          type: integer
+        campaignId:
+          type: integer
+        recipientEmail:
+          type: string
+        senderEmail:
+          type: string
+        status:
+          type: string
+        smtpResponse:
+          type: ["string", "null"]
+        retries:
+          type: integer
+        errorMessage:
+          type: ["string", "null"]
+        sentAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    LogsPage:
+      type: object
+      required: [logs, total, page, limit]
+      properties:
+        logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/SendingLog"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    # ── SETTINGS SCHEMAS ──────────────────────────────────────────────────────
+    UserSettings:
+      type: object
+      required: [id, userId]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        timezone:
+          type: string
+        language:
+          type: string
+        defaultDelaySeconds:
+          type: integer
+        defaultDailyLimit:
+          type: integer
+        emailNotifications:
+          type: boolean
+        signature:
+          type: ["string", "null"]
+        companyName:
+          type: ["string", "null"]
+        companyAddress:
+          type: ["string", "null"]
+
+    UserSettingsUpdate:
+      type: object
+      properties:
+        timezone:
+          type: string
+        language:
+          type: string
+        defaultDelaySeconds:
+          type: integer
+        defaultDailyLimit:
+          type: integer
+        emailNotifications:
+          type: boolean
+        signature:
+          type: string
+        companyName:
+          type: string
+        companyAddress:
+          type: string

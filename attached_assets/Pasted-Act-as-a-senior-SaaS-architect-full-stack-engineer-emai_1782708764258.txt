@@ -1,0 +1,595 @@
+Act as a senior SaaS architect, full-stack engineer, email deliverability expert, and UX designer.
+
+Build a modern web application called "MailFlow" that allows users to send personalized email campaigns safely and efficiently.
+
+The application should look modern, professional, and extremely easy to use.
+
+=================================================
+TECH STACK
+=================================================
+
+Frontend
+- React
+- TypeScript
+- TailwindCSS
+- Shadcn UI
+
+Backend
+- Python FastAPI
+
+Database
+- PostgreSQL
+
+Queue
+- Redis
+- Celery
+
+Authentication
+- JWT
+- Refresh Tokens
+
+Email Providers
+
+Support multiple sending providers including:
+
+- Gmail SMTP
+- Google Workspace SMTP
+- Microsoft Outlook SMTP
+- Custom SMTP
+- Amazon SES
+- SendGrid
+- Mailgun
+- Brevo
+
+Architecture must be scalable.
+
+=================================================
+AUTHENTICATION
+=================================================
+
+Users should have
+
+- Login
+- Signup
+- Forgot Password
+- Reset Password
+- Email Verification
+- Two-factor Authentication (optional)
+
+=================================================
+DASHBOARD
+=================================================
+
+Dashboard should display
+
+Total Campaigns
+
+Emails Scheduled
+
+Emails Sent
+
+Emails Delivered
+
+Bounces
+
+Replies
+
+Open Rate
+
+Click Rate
+
+Daily Sending Graph
+
+Weekly Sending Graph
+
+Recent Campaigns
+
+Sending Health
+
+Connected Email Accounts
+
+=================================================
+EMAIL ACCOUNT MANAGEMENT
+=================================================
+
+Users can connect multiple email accounts.
+
+Each account stores
+
+Name
+
+Email
+
+SMTP Host
+
+SMTP Port
+
+Username
+
+Password or App Password
+
+Daily Sending Limit
+
+Hourly Limit
+
+Warm-up Status
+
+Connection Test Button
+
+Enable/Disable Account
+
+Default Sender
+
+=================================================
+CONTACT MANAGEMENT
+=================================================
+
+Users can
+
+Create Contact Lists
+
+Import CSV
+
+Export CSV
+
+Search Contacts
+
+Filter Contacts
+
+Edit Contacts
+
+Delete Contacts
+
+Each contact supports
+
+First Name
+
+Last Name
+
+Company
+
+Website
+
+Email
+
+Phone
+
+City
+
+Country
+
+Tags
+
+Custom Fields
+
+=================================================
+EMAIL TEMPLATES
+=================================================
+
+Users can create unlimited templates.
+
+Support
+
+Rich Text Editor
+
+HTML Editor
+
+Plain Text
+
+Variables
+
+{{First Name}}
+
+{{Last Name}}
+
+{{Company}}
+
+{{Website}}
+
+{{Email}}
+
+Custom Variables
+
+Preview Template
+
+Duplicate Template
+
+=================================================
+CAMPAIGN CREATION
+=================================================
+
+User should create campaigns by selecting
+
+Campaign Name
+
+Sender Email Account
+
+Recipient List
+
+Email Template
+
+Subject
+
+Attachments
+
+Tracking Options
+
+Schedule
+
+=================================================
+SCHEDULING
+=================================================
+
+Allow users to
+
+Send Immediately
+
+Schedule Later
+
+Choose Date
+
+Choose Time
+
+Timezone
+
+Pause Campaign
+
+Resume Campaign
+
+Cancel Campaign
+
+=================================================
+SENDING SETTINGS
+=================================================
+
+User can configure
+
+Delay Between Emails
+
+Example
+
+30 Seconds
+
+60 Seconds
+
+90 Seconds
+
+2 Minutes
+
+3 Minutes
+
+5 Minutes
+
+10 Minutes
+
+Random Delay
+
+Example
+
+2-4 Minutes
+
+3-6 Minutes
+
+Random delays should be supported.
+
+=================================================
+RATE LIMITING
+=================================================
+
+Allow settings for
+
+Maximum Emails Per Hour
+
+Maximum Emails Per Day
+
+Maximum Emails Per Campaign
+
+Automatic Pause if Limit Reached
+
+Continue Next Day
+
+=================================================
+SMART SENDING
+=================================================
+
+The application should automatically
+
+Rotate between connected email accounts
+
+Skip invalid emails
+
+Retry temporary failures
+
+Pause accounts with repeated authentication failures
+
+Detect duplicate recipients
+
+Never send twice to the same recipient in one campaign
+
+=================================================
+PERSONALIZATION
+=================================================
+
+Support merge fields
+
+{{First Name}}
+
+{{Last Name}}
+
+{{Company}}
+
+{{Website}}
+
+Custom Fields
+
+Preview personalized email before sending.
+
+=================================================
+EMAIL VALIDATION
+=================================================
+
+Before sending
+
+Validate syntax
+
+Detect duplicate emails
+
+Detect missing emails
+
+Skip invalid records
+
+Generate validation report
+
+=================================================
+CAMPAIGN MONITORING
+=================================================
+
+Live campaign progress
+
+Pending
+
+Queued
+
+Sending
+
+Sent
+
+Delivered
+
+Failed
+
+Retrying
+
+Paused
+
+Completed
+
+Progress Bar
+
+Estimated Completion Time
+
+=================================================
+REPORTING
+=================================================
+
+For every campaign show
+
+Total Emails
+
+Sent
+
+Delivered
+
+Failed
+
+Replies
+
+Bounce Rate
+
+Open Rate
+
+Click Rate
+
+Spam Complaints
+
+Timeline
+
+Download CSV Report
+
+=================================================
+LOGS
+=================================================
+
+Maintain detailed logs
+
+Time Sent
+
+Recipient
+
+Sender
+
+Status
+
+SMTP Response
+
+Retries
+
+Errors
+
+=================================================
+SEARCH
+=================================================
+
+Global search for
+
+Campaigns
+
+Contacts
+
+Templates
+
+Email Accounts
+
+=================================================
+SETTINGS
+=================================================
+
+Timezone
+
+Language
+
+Notification Preferences
+
+Default Delay
+
+Default Daily Limit
+
+Signature
+
+Company Details
+
+=================================================
+SECURITY
+=================================================
+
+Encrypt SMTP credentials.
+
+Protect APIs.
+
+Implement RBAC for multiple users.
+
+Use secure password hashing.
+
+Rate-limit login attempts.
+
+=================================================
+USER EXPERIENCE
+=================================================
+
+Beautiful modern dashboard.
+
+Responsive.
+
+Fast loading.
+
+Dark Mode.
+
+Light Mode.
+
+Loading Skeletons.
+
+Success Toasts.
+
+Error Toasts.
+
+Drag-and-drop CSV upload.
+
+=================================================
+BACKGROUND WORKERS
+=================================================
+
+Email sending must never happen on the frontend.
+
+Background workers should
+
+Queue emails
+
+Respect delays
+
+Handle retries
+
+Maintain sending order
+
+Recover after server restart
+
+=================================================
+ADMIN PANEL
+=================================================
+
+Admin can
+
+Manage users
+
+View campaigns
+
+Suspend users
+
+View sending statistics
+
+Monitor server health
+
+=================================================
+DATABASE DESIGN
+=================================================
+
+Create proper database schema for
+
+Users
+
+Email Accounts
+
+Campaigns
+
+Templates
+
+Contacts
+
+Lists
+
+Jobs
+
+Logs
+
+Settings
+
+=================================================
+API
+=================================================
+
+Build clean REST APIs with documentation.
+
+=================================================
+BONUS FEATURES
+=================================================
+
+Email Warm-up Module
+
+Spam Score Checker
+
+Domain Health Dashboard
+
+SMTP Test Tool
+
+Inbox Placement Test
+
+Campaign Cloning
+
+A/B Subject Testing
+
+Duplicate Detection
+
+Auto Follow-up Campaigns
+
+Webhook Support
+
+API Access
+
+=================================================
+CODE QUALITY
+=================================================
+
+Write clean, modular, production-ready code.
+
+Use best practices.
+
+Use environment variables.
+
+Write reusable components.
+
+Provide proper folder structure.
+
+Avoid hardcoded values.
+
+Comment important sections.
+
+Generate a fully functional application.
