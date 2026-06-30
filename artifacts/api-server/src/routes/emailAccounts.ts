@@ -120,7 +120,7 @@ router.post("/email-accounts/:id/test", async (req: AuthRequest, res) => {
     authSuccess = false;
   }
 
-  const { to, subject } = req.body as { to?: string; subject?: string };
+  const { to, subject } = (req.body ?? {}) as { to?: string; subject?: string };
 
   if (!connectionSuccess || !authSuccess) {
     res.json({

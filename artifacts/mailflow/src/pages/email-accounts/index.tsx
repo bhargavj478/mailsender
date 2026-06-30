@@ -103,10 +103,17 @@ export default function EmailAccounts() {
     setSendTestLoading(true);
     setSendTestResult(null);
     try {
-      const result = await testMut.mutateAsync({
-        id: sendTestAccountId,
-        data: { to: sendTestEmail } as any,
-      } as any) as SmtpTestResult;
+      const token = localStorage.getItem("mf_access_token");
+      const resp = await fetch(`/api/email-accounts/${sendTestAccountId}/test`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ to: sendTestEmail }),
+      });
+      const result: SmtpTestResult = await resp.json();
+      if (!resp.ok) throw new Error((result as any).error ?? "Request failed");
       setSendTestResult(result);
     } catch (err: any) {
       setSendTestResult({
