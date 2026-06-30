@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     refreshingRef.current = (async () => {
       try {
-        const result = await apiRefresh({ data: { refreshToken: rt } }) as any;
+        const result = await apiRefresh({ refreshToken: rt }) as any;
         const { accessToken, refreshToken: newRt } = result;
         localStorage.setItem("mf_access_token", accessToken);
         localStorage.setItem("mf_refresh_token", newRt);

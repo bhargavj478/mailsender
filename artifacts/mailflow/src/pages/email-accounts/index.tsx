@@ -13,8 +13,30 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Wifi, Server, Star } from "lucide-react";
+import { Plus, Trash2, Wifi, Server, Star, Send, CheckCircle, XCircle, Loader2 } from "lucide-react";
+
+interface SmtpTestResult {
+  success: boolean;
+  connectionSuccess: boolean;
+  authSuccess: boolean;
+  emailSent?: boolean;
+  message: string;
+  host: string;
+  port: number;
+  secure: boolean;
+  username: string;
+  recipient?: string;
+  messageId?: string;
+  response?: string;
+  responseCode?: string;
+  accepted?: string[];
+  rejected?: string[];
+  latencyMs: number | null;
+}
 
 export default function EmailAccounts() {
   const queryClient = useQueryClient();
@@ -22,8 +44,14 @@ export default function EmailAccounts() {
   const deleteMut = useDeleteEmailAccount();
   const testMut = useTestEmailAccount();
   const toggleMut = useToggleEmailAccount();
+
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [testingId, setTestingId] = useState<number | null>(null);
+
+  const [sendTestAccountId, setSendTestAccountId] = useState<number | null>(null);
+  const [sendTestEmail, setSendTestEmail] = useState("");
+  const [sendTestResult, setSendTestResult] = useState<SmtpTestResult | null>(null);
+  const [sendTestLoading, setSendTestLoading] = useState(false);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getListEmailAccountsQueryKey() });
 
@@ -42,11 +70,11 @@ export default function EmailAccounts() {
   const handleTest = async (id: number) => {
     setTestingId(id);
     try {
-      const result = await testMut.mutateAsync({ id });
-      if ((result as any).success) {
-        toast.success("Connection successful");
+      const result = await testMut.mutateAsync({ id }) as any;
+      if (result.success) {
+        toast.success(`Connected — ${result.latencyMs}ms`);
       } else {
-        toast.error((result as any).error ?? "Connection failed");
+        toast.error(result.message ?? "Connection failed");
       }
     } catch {
       toast.error("Connection test failed");
@@ -61,6 +89,39 @@ export default function EmailAccounts() {
       invalidate();
     } catch {
       toast.error("Failed to toggle account");
+    }
+  };
+
+  const openSendTest = (id: number) => {
+    setSendTestAccountId(id);
+    setSendTestEmail("");
+    setSendTestResult(null);
+  };
+
+  const handleSendTest = async () => {
+    if (!sendTestAccountId || !sendTestEmail) return;
+    setSendTestLoading(true);
+    setSendTestResult(null);
+    try {
+      const result = await testMut.mutateAsync({
+        id: sendTestAccountId,
+        data: { to: sendTestEmail } as any,
+      } as any) as SmtpTestResult;
+      setSendTestResult(result);
+    } catch (err: any) {
+      setSendTestResult({
+        success: false,
+        connectionSuccess: false,
+        authSuccess: false,
+        message: err?.message ?? "Request failed",
+        host: "",
+        port: 0,
+        secure: false,
+        username: "",
+        latencyMs: null,
+      });
+    } finally {
+      setSendTestLoading(false);
     }
   };
 
@@ -109,8 +170,8 @@ export default function EmailAccounts() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="text-xs text-muted-foreground">
-                    {acc.smtpHost}:{acc.smtpPort}
+                  <div className="text-xs text-muted-foreground font-mono">
+                    {acc.smtpHost}:{acc.smtpPort} {acc.smtpPort === 465 ? "(SSL)" : "(TLS)"}
                   </div>
                   {acc.dailyLimit && (
                     <div>
@@ -122,11 +183,31 @@ export default function EmailAccounts() {
                     </div>
                   )}
                   <div className="flex gap-2 pt-1">
-                    <Button variant="outline" size="sm" onClick={() => handleTest(acc.id)} disabled={testingId === acc.id}>
-                      <Wifi className="w-3.5 h-3.5 mr-1" />
-                      {testingId === acc.id ? "Testing..." : "Test"}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleTest(acc.id)}
+                      disabled={testingId === acc.id}
+                    >
+                      {testingId === acc.id
+                        ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                        : <Wifi className="w-3.5 h-3.5 mr-1" />}
+                      {testingId === acc.id ? "Testing..." : "Test Connection"}
                     </Button>
-                    <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive ml-auto" onClick={() => setDeleteId(acc.id)}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openSendTest(acc.id)}
+                    >
+                      <Send className="w-3.5 h-3.5 mr-1" />
+                      Test Email
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive ml-auto"
+                      onClick={() => setDeleteId(acc.id)}
+                    >
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>
                   </div>
@@ -136,6 +217,82 @@ export default function EmailAccounts() {
           })}
         </div>
       )}
+
+      <Dialog open={sendTestAccountId !== null} onOpenChange={() => setSendTestAccountId(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Send Test Email</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="test-email">Recipient email address</Label>
+              <Input
+                id="test-email"
+                type="email"
+                placeholder="you@example.com"
+                value={sendTestEmail}
+                onChange={e => setSendTestEmail(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && handleSendTest()}
+              />
+            </div>
+            <Button
+              className="w-full"
+              onClick={handleSendTest}
+              disabled={sendTestLoading || !sendTestEmail}
+            >
+              {sendTestLoading
+                ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending...</>
+                : <><Send className="w-4 h-4 mr-2" /> Send Test</>}
+            </Button>
+
+            {sendTestResult && (
+              <div className={`rounded-lg border p-4 space-y-3 text-sm ${sendTestResult.success ? "border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/30" : "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/30"}`}>
+                <div className="flex items-center gap-2 font-semibold">
+                  {sendTestResult.success
+                    ? <CheckCircle className="w-4 h-4 text-green-600" />
+                    : <XCircle className="w-4 h-4 text-red-600" />}
+                  <span className={sendTestResult.success ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}>
+                    {sendTestResult.success ? "Email sent successfully" : "Failed"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                  <Row label="SMTP Host" value={sendTestResult.host} />
+                  <Row label="Port" value={String(sendTestResult.port)} />
+                  <Row label="TLS/SSL" value={sendTestResult.secure ? "SSL (465)" : "STARTTLS"} />
+                  <Row label="Username" value={sendTestResult.username} mono />
+                  <Row label="Connection" value={sendTestResult.connectionSuccess ? "✓ Success" : "✗ Failed"} ok={sendTestResult.connectionSuccess} />
+                  <Row label="Auth" value={sendTestResult.authSuccess ? "✓ Success" : "✗ Failed"} ok={sendTestResult.authSuccess} />
+                  {sendTestResult.recipient && <Row label="Recipient" value={sendTestResult.recipient} />}
+                  {sendTestResult.latencyMs != null && <Row label="Latency" value={`${sendTestResult.latencyMs}ms`} />}
+                  {sendTestResult.messageId && <Row label="Message ID" value={sendTestResult.messageId} mono className="col-span-2" />}
+                  {sendTestResult.responseCode && <Row label="SMTP Code" value={sendTestResult.responseCode} />}
+                  {sendTestResult.response && <Row label="SMTP Response" value={sendTestResult.response} mono className="col-span-2" />}
+                  {!sendTestResult.success && sendTestResult.message && (
+                    <Row label="Error" value={sendTestResult.message} className="col-span-2 text-red-700 dark:text-red-400" />
+                  )}
+                </div>
+
+                {sendTestResult.accepted && sendTestResult.accepted.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    <span className="text-xs text-muted-foreground">Accepted:</span>
+                    {sendTestResult.accepted.map(a => <Badge key={a} variant="outline" className="text-[10px]">{a}</Badge>)}
+                  </div>
+                )}
+                {sendTestResult.rejected && sendTestResult.rejected.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    <span className="text-xs text-muted-foreground">Rejected:</span>
+                    {sendTestResult.rejected.map(r => <Badge key={r} variant="destructive" className="text-[10px]">{r}</Badge>)}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSendTestAccountId(null)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={deleteId !== null} onOpenChange={() => setDeleteId(null)}>
         <DialogContent>
@@ -148,5 +305,20 @@ export default function EmailAccounts() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function Row({
+  label, value, mono, ok, className,
+}: {
+  label: string; value: string; mono?: boolean; ok?: boolean; className?: string;
+}) {
+  return (
+    <>
+      <span className={`text-muted-foreground ${className ?? ""}`}>{label}</span>
+      <span className={`${mono ? "font-mono truncate" : ""} ${ok === true ? "text-green-700 dark:text-green-400" : ok === false ? "text-red-700 dark:text-red-400" : ""} ${className ?? ""}`}>
+        {value}
+      </span>
+    </>
   );
 }

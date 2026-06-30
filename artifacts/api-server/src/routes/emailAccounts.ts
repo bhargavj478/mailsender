@@ -72,19 +72,118 @@ router.post("/email-accounts/:id/test", async (req: AuthRequest, res) => {
   const [account] = await db.select().from(emailAccountsTable)
     .where(and(eq(emailAccountsTable.id, id), eq(emailAccountsTable.userId, req.userId!))).limit(1);
   if (!account) { res.status(404).json({ error: "Not found" }); return; }
+
   const start = Date.now();
+  const secure = account.smtpPort === 465;
+  const smtpMeta = {
+    host: account.smtpHost,
+    port: account.smtpPort,
+    secure,
+    username: account.username,
+  };
+
+  let plainPassword: string;
   try {
-    const plainPassword = decryptPassword(account.encryptedPassword);
-    const transporter = nodemailer.createTransport({
-      host: account.smtpHost, port: account.smtpPort,
-      secure: account.smtpPort === 465,
-      auth: { user: account.username, pass: plainPassword },
+    plainPassword = decryptPassword(account.encryptedPassword);
+  } catch {
+    res.json({
+      success: false,
+      connectionSuccess: false,
+      authSuccess: false,
+      message: "Failed to decrypt SMTP password",
+      ...smtpMeta,
+      latencyMs: null,
     });
+    return;
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: account.smtpHost,
+    port: account.smtpPort,
+    secure,
+    auth: { user: account.username, pass: plainPassword },
+    tls: { rejectUnauthorized: false },
+  });
+
+  let connectionSuccess = false;
+  let authSuccess = false;
+  let verifyError: string | null = null;
+
+  try {
     await transporter.verify();
-    res.json({ success: true, message: "Connection successful", latencyMs: Date.now() - start });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Connection failed";
-    res.json({ success: false, message: msg, latencyMs: null });
+    connectionSuccess = true;
+    authSuccess = true;
+  } catch (err) {
+    verifyError = err instanceof Error ? err.message : "Connection failed";
+    const msg = verifyError.toLowerCase();
+    connectionSuccess = !msg.includes("connect") && !msg.includes("econnrefused") && !msg.includes("timeout");
+    authSuccess = false;
+  }
+
+  const { to, subject } = req.body as { to?: string; subject?: string };
+
+  if (!connectionSuccess || !authSuccess) {
+    res.json({
+      success: false,
+      connectionSuccess,
+      authSuccess,
+      message: verifyError ?? "SMTP verification failed",
+      ...smtpMeta,
+      latencyMs: Date.now() - start,
+    });
+    return;
+  }
+
+  if (!to) {
+    res.json({
+      success: true,
+      connectionSuccess: true,
+      authSuccess: true,
+      message: "SMTP connection and authentication successful",
+      ...smtpMeta,
+      latencyMs: Date.now() - start,
+    });
+    return;
+  }
+
+  try {
+    const info = await transporter.sendMail({
+      from: `"${account.name}" <${account.email}>`,
+      to,
+      subject: subject || "MailFlow Test Email",
+      html: `<p>This is a test email from <strong>MailFlow</strong> sent via <code>${account.smtpHost}:${account.smtpPort}</code>.</p><p>If you received this, your SMTP configuration is working correctly.</p>`,
+      text: `This is a test email from MailFlow sent via ${account.smtpHost}:${account.smtpPort}. If you received this, your SMTP configuration is working correctly.`,
+    });
+
+    res.json({
+      success: true,
+      connectionSuccess: true,
+      authSuccess: true,
+      emailSent: true,
+      message: "Test email sent successfully",
+      ...smtpMeta,
+      recipient: to,
+      messageId: info.messageId,
+      response: info.response,
+      responseCode: info.response?.split(" ")[0] ?? "",
+      accepted: info.accepted,
+      rejected: info.rejected,
+      latencyMs: Date.now() - start,
+    });
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : "Failed to send test email";
+    const code = (err as any)?.responseCode ?? (err as any)?.code ?? "";
+    res.json({
+      success: false,
+      connectionSuccess: true,
+      authSuccess: true,
+      emailSent: false,
+      message: errorMsg,
+      ...smtpMeta,
+      recipient: to,
+      responseCode: String(code),
+      latencyMs: Date.now() - start,
+    });
   }
 });
 
@@ -93,7 +192,8 @@ router.post("/email-accounts/:id/toggle", async (req: AuthRequest, res) => {
   const [account] = await db.select().from(emailAccountsTable)
     .where(and(eq(emailAccountsTable.id, id), eq(emailAccountsTable.userId, req.userId!))).limit(1);
   if (!account) { res.status(404).json({ error: "Not found" }); return; }
-  const [updated] = await db.update(emailAccountsTable).set({ isEnabled: !account.isEnabled, updatedAt: new Date() })
+  const [updated] = await db.update(emailAccountsTable)
+    .set({ isEnabled: !account.isEnabled, updatedAt: new Date() })
     .where(eq(emailAccountsTable.id, id)).returning();
   res.json(sanitizeAccount(updated));
 });
