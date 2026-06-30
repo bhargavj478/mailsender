@@ -48,6 +48,9 @@ export const sendingLogsTable = pgTable("sending_logs", {
   retries: integer("retries").notNull().default(0),
   errorMessage: text("error_message"),
   sentAt: timestamp("sent_at"),
+  trackingId: text("tracking_id").unique(),
+  openedAt: timestamp("opened_at"),
+  clickedAt: timestamp("clicked_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

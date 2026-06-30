@@ -1,0 +1,235 @@
+The email sending functionality is now working correctly. DO NOT redesign, rebuild, or refactor the application.
+
+IMPORTANT:
+- Do NOT change the current UI.
+- Do NOT change the database schema unless absolutely necessary.
+- Do NOT modify existing routes or API structure.
+- Do NOT remove or rewrite any working functionality.
+- Only fix the issues listed below while keeping everything else exactly the same.
+
+=================================================
+ISSUE 1 - EMAIL FORMATTING
+=================================================
+
+The email body loses its formatting after delivery.
+
+Currently the received email appears as plain text with all content merged together.
+
+Fix this.
+
+Requirements:
+
+- Preserve line breaks.
+- Preserve paragraphs.
+- Preserve spacing.
+- Preserve bullet lists.
+- Preserve hyperlinks.
+- Preserve bold text.
+- Preserve italic text.
+- Preserve headings.
+- Preserve buttons if HTML templates are used.
+- Preserve images if included.
+- Preserve the email signature.
+
+Support both:
+
+- Plain Text emails
+- HTML emails
+
+If HTML is selected, send the email using MIME multipart/alternative with both text/plain and text/html versions.
+
+Do not strip HTML tags.
+
+Make sure Gmail, Outlook, Yahoo and Apple Mail render the email correctly.
+
+=================================================
+ISSUE 2 - OPEN TRACKING
+=================================================
+
+Currently Open Rate always stays at 0%.
+
+Implement proper email open tracking.
+
+Requirements:
+
+- Generate a unique tracking ID for every email.
+- Insert an invisible 1x1 tracking pixel into every HTML email.
+- When the recipient opens the email and images load:
+    - Record the open.
+    - Save timestamp.
+    - Save campaign ID.
+    - Save recipient.
+- Update dashboard automatically.
+- Update report page automatically.
+- Show total opens.
+- Show unique opens.
+- Calculate Open Rate correctly.
+
+Do NOT count duplicate opens as unique opens.
+
+=================================================
+ISSUE 3 - CLICK TRACKING
+=================================================
+
+Track every link click.
+
+Requirements:
+
+- Replace links with tracked redirect URLs.
+- Save:
+    - Campaign
+    - Recipient
+    - Time
+    - Original URL
+- Redirect instantly to the original destination.
+- Update Click Rate automatically.
+
+=================================================
+ISSUE 4 - BOUNCE TRACKING
+=================================================
+
+Bounce Rate always shows 0%.
+
+Implement proper bounce tracking.
+
+Support:
+
+- Hard Bounce
+- Soft Bounce
+
+If using SMTP only:
+- Store SMTP rejection errors.
+- Mark recipient as bounced.
+
+If using providers like SES, SendGrid, Mailgun or Brevo:
+- Support webhook-based bounce updates.
+
+Update dashboard automatically.
+
+=================================================
+ISSUE 5 - SPAM COMPLAINTS
+=================================================
+
+Spam Complaint count always stays at 0.
+
+Implement complaint tracking.
+
+If the provider supports complaint webhooks:
+
+- Save complaint
+- Update dashboard
+- Update campaign statistics
+
+=================================================
+ISSUE 6 - DELIVERY STATUS
+=================================================
+
+Delivery statistics should be accurate.
+
+Current states:
+
+Queued
+
+Sending
+
+SMTP Accepted
+
+Delivered
+
+Opened
+
+Clicked
+
+Bounced
+
+Failed
+
+Spam Complaint
+
+Every email should transition through these states correctly.
+
+=================================================
+ISSUE 7 - LIVE REPORTS
+=================================================
+
+The Report page should update automatically without refreshing.
+
+Use polling or WebSockets.
+
+Update:
+
+Open Rate
+
+Click Rate
+
+Bounce Rate
+
+Spam Complaints
+
+Delivered Count
+
+Failed Count
+
+=================================================
+ISSUE 8 - LOGGING
+=================================================
+
+Improve logging without changing the current design.
+
+Log:
+
+Recipient
+
+Campaign
+
+SMTP Response
+
+Tracking ID
+
+Message ID
+
+Open Timestamp
+
+Click Timestamp
+
+Bounce Reason
+
+Failure Reason
+
+Complaint Reason
+
+=================================================
+ISSUE 9 - EMAIL COMPATIBILITY
+=================================================
+
+Ensure emails render correctly in:
+
+Gmail
+
+Google Workspace
+
+Outlook
+
+Yahoo
+
+Apple Mail
+
+Mobile email apps
+
+=================================================
+IMPORTANT
+=================================================
+
+Do NOT redesign the project.
+
+Do NOT modify the existing UI.
+
+Do NOT change navigation.
+
+Do NOT rename components.
+
+Do NOT rewrite working code.
+
+Only fix these issues while preserving the current application structure.
+
+The goal is to make the existing MailFlow application production-ready without changing its appearance or workflow.
