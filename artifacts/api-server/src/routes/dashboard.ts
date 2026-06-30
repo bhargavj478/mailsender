@@ -56,9 +56,9 @@ router.get("/dashboard/daily-graph", async (req: AuthRequest, res) => {
     const end = new Date(dayStr + "T23:59:59Z");
     const [stats] = await db
       .select({
-        sent: sql<number>`count(*) filter (where status = 'sent' or status = 'delivered')`,
-        delivered: sql<number>`count(*) filter (where status = 'delivered')`,
-        failed: sql<number>`count(*) filter (where status = 'failed')`,
+        sent: sql<number>`count(*) filter (where ${sendingLogsTable.status} = 'sent' or ${sendingLogsTable.status} = 'delivered')`,
+        delivered: sql<number>`count(*) filter (where ${sendingLogsTable.status} = 'delivered')`,
+        failed: sql<number>`count(*) filter (where ${sendingLogsTable.status} = 'failed')`,
       })
       .from(sendingLogsTable)
       .innerJoin(campaignsTable, eq(sendingLogsTable.campaignId, campaignsTable.id))
@@ -76,9 +76,9 @@ router.get("/dashboard/weekly-graph", async (req: AuthRequest, res) => {
     const weekEnd = addWeeks(weekStart, 1);
     const [stats] = await db
       .select({
-        sent: sql<number>`count(*) filter (where status = 'sent' or status = 'delivered')`,
-        delivered: sql<number>`count(*) filter (where status = 'delivered')`,
-        failed: sql<number>`count(*) filter (where status = 'failed')`,
+        sent: sql<number>`count(*) filter (where ${sendingLogsTable.status} = 'sent' or ${sendingLogsTable.status} = 'delivered')`,
+        delivered: sql<number>`count(*) filter (where ${sendingLogsTable.status} = 'delivered')`,
+        failed: sql<number>`count(*) filter (where ${sendingLogsTable.status} = 'failed')`,
       })
       .from(sendingLogsTable)
       .innerJoin(campaignsTable, eq(sendingLogsTable.campaignId, campaignsTable.id))

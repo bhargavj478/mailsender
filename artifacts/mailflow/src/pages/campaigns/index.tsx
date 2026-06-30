@@ -42,7 +42,7 @@ export default function Campaigns() {
 
   const handleAction = async (action: any, id: number, successMsg: string) => {
     try {
-      await action.mutateAsync(id);
+      await action.mutateAsync({ id });
       toast.success(successMsg);
       queryClient.invalidateQueries({ queryKey: getListCampaignsQueryKey() });
     } catch (e: any) {
